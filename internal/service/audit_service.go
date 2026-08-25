@@ -13,9 +13,10 @@ type AuditService struct {
 }
 
 type QualityThresholds struct {
-	MinimumPurity      float64 `json:"minimum_purity"`
-	MaximumAggregation float64 `json:"maximum_aggregation"`
-	MinimumStability   float64 `json:"minimum_stability"`
+	MinimumPurity       float64 `json:"minimum_purity"`
+	MaximumAggregation  float64 `json:"maximum_aggregation"`
+	MinimumStability    float64 `json:"minimum_stability"`
+	MinimumCrystalScore float64 `json:"minimum_crystal_score"`
 }
 
 type Dashboard struct {
@@ -57,9 +58,10 @@ func (service *AuditService) Dashboard() Dashboard {
 		DiffractionTotal: len(service.state.Diffractions),
 		RecentEvents:     append([]domain.AuditEvent(nil), service.state.Events...),
 		QualityThresholds: QualityThresholds{
-			MinimumPurity:      service.policy.MinimumPurity,
-			MaximumAggregation: service.policy.MaximumAggregation,
-			MinimumStability:   service.policy.MinimumStability,
+			MinimumPurity:       service.policy.MinimumPurity,
+			MaximumAggregation:  service.policy.MaximumAggregation,
+			MinimumStability:    service.policy.MinimumStability,
+			MinimumCrystalScore: service.policy.MinimumCrystalScore,
 		},
 		SampleQualityBands: map[string]int{"高": 0, "中": 0, "低": 0},
 	}
@@ -68,18 +70,13 @@ func (service *AuditService) Dashboard() Dashboard {
 		samples = append(samples, sample)
 	}
 	results := science.CompareSamples(samples, science.SampleQualityPolicy{
-		MinimumPurity:      service.policy.MinimumPurity,
-		MaximumAggregation: service.policy.MaximumAggregation,
-		MinimumStability:   service.policy.MinimumStability,
+		MinimumPurity:       service.policy.MinimumPurity,
+		MaximumAggregation:  service.policy.MaximumAggregation,
+		MinimumStability:    service.policy.MinimumStability,
+		MinimumCrystalScore: service.policy.MinimumCrystalScore,
 	})
 	for _, result := range results {
-		band := "低"
-		if result.Score >= 0.8 {
-			band = "高"
-		} else if result.Score >= 0.6 {
-			band = "中"
-		}
-		dashboard.SampleQualityBands[band]++
+		dashboard.SampleQualityBands[science.QualityBand(result)]++
 	}
 	for _, event := range service.state.Events {
 		if event.IsReviewSignal() {

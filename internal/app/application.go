@@ -27,6 +27,7 @@ func New(cfg config.Config) *Application {
 		MinimumIntegrity:     0.62,
 		MinimumBirefringence: 0.25,
 		MinimumConfidence:    0.58,
+		MinimumCrystalScore:  cfg.MinCrystalScore,
 		MaximumResolution:    cfg.MinResolution,
 		MinimumCompleteness:  cfg.MinCompleteness,
 		MinimumSignal:        cfg.MinSignal,

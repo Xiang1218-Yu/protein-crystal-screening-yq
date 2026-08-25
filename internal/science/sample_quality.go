@@ -7,9 +7,10 @@ import (
 )
 
 type SampleQualityPolicy struct {
-	MinimumPurity      float64
-	MaximumAggregation float64
-	MinimumStability   float64
+	MinimumPurity       float64
+	MaximumAggregation  float64
+	MinimumStability    float64
+	MinimumCrystalScore float64
 }
 
 type SampleQualityResult struct {
@@ -45,6 +46,16 @@ func AssessSample(sample domain.ProteinSample, policy SampleQualityPolicy) Sampl
 	if result.Score < 0 {
 		result.Score = 0
 	}
+	// Composite score gate: even when every dimension clears, a low overall
+	// confidence score must still block the sample. This keeps the eligibility
+	// verdict aligned with the dashboard quality band, which is derived from the
+	// same score.
+	if policy.MinimumCrystalScore > 0 && result.Score < policy.MinimumCrystalScore {
+		if result.Eligible {
+			result.Eligible = false
+			result.Reasons = append(result.Reasons, fmt.Sprintf("综合质量评分 %.2f 低于 %.2f", result.Score, policy.MinimumCrystalScore))
+		}
+	}
 	if result.Eligible {
 		result.Reasons = []string{"纯度、聚集风险和稳定性均通过门禁"}
 	}
@@ -68,6 +79,26 @@ func BuildEvidence(sample domain.ProteinSample, policy SampleQualityPolicy) Samp
 		StabilityContribution:   stability,
 		ConfidenceBand:          band,
 	}
+}
+
+// QualityBand maps an assessment result to the dashboard confidence band. A
+// blocked sample is never placed in the "高" band even when its residual score
+// clears the high threshold — otherwise the dashboard would count a blocked
+// sample as high quality, contradicting the sample register's blocked badge.
+func QualityBand(result SampleQualityResult) string {
+	if !result.Eligible {
+		if result.Score >= 0.6 {
+			return "中"
+		}
+		return "低"
+	}
+	if result.Score >= 0.8 {
+		return "高"
+	}
+	if result.Score >= 0.6 {
+		return "中"
+	}
+	return "低"
 }
 
 func GateAction(result SampleQualityResult) string {

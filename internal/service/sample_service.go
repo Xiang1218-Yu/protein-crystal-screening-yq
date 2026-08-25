@@ -17,6 +17,7 @@ type Policy struct {
 	MinimumIntegrity     float64
 	MinimumBirefringence float64
 	MinimumConfidence    float64
+	MinimumCrystalScore  float64
 	MaximumResolution    float64
 	MinimumCompleteness  float64
 	MinimumSignal        float64
@@ -71,12 +72,8 @@ func NewRuntime(policy Policy) *Runtime {
 	runtime.Recommendations = &RecommendationService{state: state, policy: policy}
 	runtime.Reviews = &ReviewService{state: state}
 	runtime.Audits = &AuditService{
-		state: state,
-		policy: Policy{
-			MinimumPurity:      92,
-			MaximumAggregation: 8,
-			MinimumStability:   0.55,
-		},
+		state:  state,
+		policy: policy,
 	}
 	return runtime
 }
@@ -117,14 +114,16 @@ func (service *SampleService) Create(input SampleInput, actor string) (domain.Pr
 		return domain.ProteinSample{}, err
 	}
 	result := science.AssessSample(sample, science.SampleQualityPolicy{
-		MinimumPurity:      service.policy.MinimumPurity,
-		MaximumAggregation: service.policy.MaximumAggregation,
-		MinimumStability:   service.policy.MinimumStability,
+		MinimumPurity:       service.policy.MinimumPurity,
+		MaximumAggregation:  service.policy.MaximumAggregation,
+		MinimumStability:    service.policy.MinimumStability,
+		MinimumCrystalScore: service.policy.MinimumCrystalScore,
 	})
 	evidence := science.BuildEvidence(sample, science.SampleQualityPolicy{
-		MinimumPurity:      service.policy.MinimumPurity,
-		MaximumAggregation: service.policy.MaximumAggregation,
-		MinimumStability:   service.policy.MinimumStability,
+		MinimumPurity:       service.policy.MinimumPurity,
+		MaximumAggregation:  service.policy.MaximumAggregation,
+		MinimumStability:    service.policy.MinimumStability,
+		MinimumCrystalScore: service.policy.MinimumCrystalScore,
 	})
 	sample.ApplyGate(result.Eligible, science.SampleGateReason(result))
 	service.state.mu.Lock()
@@ -155,9 +154,10 @@ func (service *SampleService) Action(id domain.ID) (string, *domain.AppError) {
 		return "", err
 	}
 	result := science.AssessSample(sample, science.SampleQualityPolicy{
-		MinimumPurity:      service.policy.MinimumPurity,
-		MaximumAggregation: service.policy.MaximumAggregation,
-		MinimumStability:   service.policy.MinimumStability,
+		MinimumPurity:       service.policy.MinimumPurity,
+		MaximumAggregation:  service.policy.MaximumAggregation,
+		MinimumStability:    service.policy.MinimumStability,
+		MinimumCrystalScore: service.policy.MinimumCrystalScore,
 	})
 	return science.GateAction(result), nil
 }
