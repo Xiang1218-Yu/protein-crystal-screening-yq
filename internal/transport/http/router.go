@@ -210,7 +210,15 @@ func (router *Router) handleSampleInsight(writer http.ResponseWriter, request *h
 		writeError(writer, err)
 		return
 	}
-	evidence.GateStatus = domain.SamplePending
+	sample, err := router.runtime.Samples.Find(id)
+	if err != nil {
+		writeError(writer, err)
+		return
+	}
+	// Reconcile the evidence's gate status with the persisted sample so the
+	// quality detail view shows the same eligible/blocked state as the list,
+	// never the stale "pending" placeholder.
+	evidence.GateStatus = sample.GateStatus()
 	action, err := router.runtime.Samples.Action(id)
 	if err != nil {
 		writeError(writer, err)

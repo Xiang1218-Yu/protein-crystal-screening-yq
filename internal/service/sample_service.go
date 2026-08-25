@@ -109,17 +109,17 @@ func (service *SampleService) Create(input SampleInput, actor string) (domain.Pr
 	if err := sample.Validate(); err != nil {
 		return domain.ProteinSample{}, err
 	}
-	result := science.AssessSample(sample, science.SampleQualityPolicy{
+	qualityPolicy := science.SampleQualityPolicy{
 		MinimumPurity:      service.policy.MinimumPurity,
 		MaximumAggregation: service.policy.MaximumAggregation,
 		MinimumStability:   service.policy.MinimumStability,
-	})
-	evidence := science.BuildEvidence(sample, science.SampleQualityPolicy{
-		MinimumPurity:      service.policy.MinimumPurity,
-		MaximumAggregation: service.policy.MaximumAggregation,
-		MinimumStability:   service.policy.MinimumStability,
-	})
+	}
+	result := science.AssessSample(sample, qualityPolicy)
+	// ApplyGate mutates sample.Status into eligible/blocked; BuildEvidence must run
+	// afterwards so the stored evidence captures the final gate state rather than
+	// the pending placeholder that still exists before the gate is applied.
 	sample.ApplyGate(result.Eligible, science.SampleGateReason(result))
+	evidence := science.BuildEvidence(sample, qualityPolicy)
 	service.state.mu.Lock()
 	service.state.Samples[sample.ID] = sample
 	service.state.SampleEvidence[sample.ID] = evidence
