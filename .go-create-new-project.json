@@ -1,0 +1,356 @@
+{
+  "status": "verified",
+  "reservation_id": "ad0450613986cec61d9e",
+  "created_at": "2026-08-24T13:02:41+00:00",
+  "date": "2026-08-24",
+  "tier": "standard",
+  "path": "/Users/tog/Documents/Codex/2026-08-24/10个/protein-crystal-screening-yq",
+  "summary": {
+    "name": "蛋白质晶体筛选与衍射质量评估台",
+    "repository_name": "protein-crystal-screening-yq",
+    "core_problem": "为结构生物学实验室管理蛋白构建体、样品纯度与聚集风险、结晶条件矩阵、晶体观察、冷冻保护剂兼容性和衍射质量复核，帮助研究人员从多轮实验中找到可优化和可上机的条件。",
+    "users": [
+      "结构生物学研究员",
+      "晶体学实验员",
+      "实验室复核人员"
+    ],
+    "domain_objects": [
+      "ProteinConstruct",
+      "ProteinSample",
+      "StabilityProfile",
+      "CrystallizationCondition",
+      "ScreenBatch",
+      "CrystalObservation",
+      "Cryoprotectant",
+      "DiffractionRun",
+      "QualityAssessment",
+      "RescreenRecommendation",
+      "ReviewDecision"
+    ],
+    "workflows": [
+      "登记蛋白构建体并创建样品批次",
+      "录入纯度、聚集和稳定性证据",
+      "创建结晶条件矩阵并启动筛选批次",
+      "记录晶体形态观察并筛选复筛候选",
+      "评估冷冻保护剂兼容性",
+      "录入衍射结果并计算数据质量",
+      "生成复筛推荐并完成实验复核"
+    ],
+    "rules": [
+      "蛋白样品纯度或聚集风险超过阈值时不能进入结晶筛选",
+      "晶体尺寸、形态完整度和双折射结果不足时只能进入复筛",
+      "分辨率、完整度和 I/σ(I) 必须同时满足模拟门槛才能成为衍射候选",
+      "冷冻保护剂浓度与母液窗口不兼容时必须生成替代条件",
+      "同一构建体的重复实验必须保留条件版本不能覆盖历史记录",
+      "低置信度晶体判定需要第二位实验员复核"
+    ],
+    "modules": [
+      "构建体和样品领域模型",
+      "纯度聚集稳定性评估",
+      "结晶条件矩阵",
+      "筛选批次状态机",
+      "晶体形态观察",
+      "冷冻保护剂兼容性",
+      "衍射数据质量评分",
+      "复筛推荐",
+      "复核与审计",
+      "异步提醒任务",
+      "HTTP JSON API",
+      "实验室前端工作台"
+    ],
+    "project_shape": "fullstack",
+    "professional_domain": "蛋白质结晶实验与 X 射线衍射质量评估",
+    "novelty_rationale": "项目不是样品 CRUD 或普通审批后台，而是把蛋白纯度、聚集风险、结晶条件、晶体形态、冷冻保护剂和衍射统计组合成有专业阈值的实验决策链。",
+    "specialized_rules": [
+      "蛋白样品纯度或聚集风险超过阈值时不能进入结晶筛选",
+      "晶体尺寸、形态完整度和双折射结果不足时只能进入复筛",
+      "分辨率、完整度和 I/σ(I) 必须同时满足模拟门槛才能成为衍射候选",
+      "冷冻保护剂浓度与母液窗口不兼容时必须生成替代条件",
+      "同一构建体的重复实验必须保留条件版本不能覆盖历史记录",
+      "低置信度晶体判定需要第二位实验员复核"
+    ],
+    "business_scenarios": [
+      "研究员创建蛋白构建体和样品批次并录入纯度证据",
+      "实验员根据条件矩阵启动筛选批次并回填晶体观察",
+      "实验员提交衍射结果后系统计算分辨率和完整度质量",
+      "复核人员查看复筛推荐并确认下一轮实验条件"
+    ],
+    "production_entrypoints": [
+      {
+        "path": "internal/transport/http/router.go",
+        "symbol": "handleSamples",
+        "trigger": "前端提交蛋白样品和纯度数据",
+        "downstream": "handleSamples -> service.CreateSample -> science.AssessSample -> state and audit"
+      },
+      {
+        "path": "internal/transport/http/router.go",
+        "symbol": "handleBatches",
+        "trigger": "前端提交结晶条件矩阵并启动批次",
+        "downstream": "handleBatches -> service.CreateBatch -> domain eligibility -> state"
+      },
+      {
+        "path": "internal/transport/http/router.go",
+        "symbol": "handleDiffraction",
+        "trigger": "前端录入衍射统计结果",
+        "downstream": "handleDiffraction -> service.RecordDiffraction -> evaluation.ScoreRun -> assessment"
+      }
+    ],
+    "domain_invariants": [
+      "未通过纯度和聚集风险检查的样品不能创建 active 筛选批次",
+      "衍射质量只有在分辨率、完整度和 I/σ(I) 同时达标时才能标记为 candidate",
+      "同一构建体的条件版本号必须递增且历史批次不可原地覆盖",
+      "冷冻保护剂不在母液兼容窗口时必须保持 review 状态",
+      "低置信度晶体观察必须拥有独立复核记录才能推进"
+    ],
+    "go_module_dependencies": [
+      "SampleService 依赖 Science.AssessSample 和 SampleStore 判断样品是否可用于筛选",
+      "BatchService 依赖 ConditionMatrix 与 EligibilityGate 生成可执行结晶批次",
+      "DiffractionService 依赖 Evaluation.ScoreRun 和 QualityStore 计算衍射质量",
+      "ReviewService 依赖 RecommendationEngine 与 AuditService 推进复筛复核"
+    ],
+    "complexity_evidence": {
+      "workflow_count": 7,
+      "stateful_aggregate_count": 10,
+      "integration_count": 6,
+      "why_scale_is_necessary": "规模来自样品质量门槛、条件矩阵、批次版本、观察状态、冷冻保护剂兼容性、衍射统计、复筛推荐和独立复核的相互约束；这些模块共同参与实验主流程而不是孤立列表。",
+      "planned_go_production_files": 28,
+      "planned_go_effective_lines": 3200
+    },
+    "frontend_dir": "web",
+    "frontend_manifest": "web/package.json",
+    "frontend_entry": "web/src/main.ts",
+    "frontend_build_cmd": "npm run build",
+    "frontend_package_manager": "npm",
+    "frontend_node_version": "22",
+    "frontend_api_base": "/v1",
+    "frontend_api_operations": [
+      {
+        "method": "POST",
+        "path": "/v1/samples"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/samples"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/batches"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/batches"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/observations"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/observations"
+      },
+      {
+        "method": "POST",
+        "path": "/v1/diffraction"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/assessments"
+      },
+      {
+        "method": "GET",
+        "path": "/v1/dashboard"
+      }
+    ],
+    "frontend_e2e_write_path": "/v1/samples",
+    "frontend_e2e_read_path": "/v1/samples",
+    "frontend_dist": "web/dist",
+    "frontend_complexity": {
+      "page_count": 6,
+      "workflow_count": 5,
+      "api_operation_count": 9,
+      "why_frontend_is_not_simple": "前端包含样品质量门禁、结晶条件矩阵、晶体观察状态、衍射统计质量卡片、复筛推荐和复核时间线，必须根据 Go API 的状态变化显示可执行实验动作。"
+    },
+    "go_file_responsibilities": [
+      {
+        "path": "cmd/server/main.go",
+        "responsibility": "启动蛋白晶体实验服务并管理 HTTP 生命周期",
+        "business_scenario": "启动实验室工作台并载入实验配置",
+        "called_by": "main -> app.New -> http.Server"
+      },
+      {
+        "path": "internal/app/application.go",
+        "responsibility": "组装样品、批次、观察、衍射和复核服务",
+        "business_scenario": "建立完整实验依赖图并启动业务链路",
+        "called_by": "cmd/server/main.go"
+      },
+      {
+        "path": "internal/config/config.go",
+        "responsibility": "解析监听地址、质量阈值和提醒周期",
+        "business_scenario": "按实验室配置启动样品评估服务",
+        "called_by": "internal/app/application.go"
+      },
+      {
+        "path": "internal/domain/ids.go",
+        "responsibility": "定义构建体、样品、批次和衍射记录标识",
+        "business_scenario": "跨模块传递实验实体标识和版本",
+        "called_by": "domain and services"
+      },
+      {
+        "path": "internal/domain/errors.go",
+        "responsibility": "定义样品门禁、质量不足和复核错误",
+        "business_scenario": "返回样品与质量门禁失败原因",
+        "called_by": "services and handlers"
+      },
+      {
+        "path": "internal/domain/sample.go",
+        "responsibility": "维护蛋白样品纯度聚集和状态",
+        "business_scenario": "判断样品是否允许进入筛选",
+        "called_by": "sample service"
+      },
+      {
+        "path": "internal/domain/condition.go",
+        "responsibility": "维护结晶条件组分和版本信息",
+        "business_scenario": "保存可复现实验条件与版本",
+        "called_by": "condition service"
+      },
+      {
+        "path": "internal/domain/batch.go",
+        "responsibility": "维护筛选批次状态和条件集合",
+        "business_scenario": "启动和推进结晶筛选批次状态",
+        "called_by": "batch service"
+      },
+      {
+        "path": "internal/domain/observation.go",
+        "responsibility": "维护晶体形态尺寸和置信度观察",
+        "business_scenario": "记录晶体观察结果和形态证据",
+        "called_by": "observation service"
+      },
+      {
+        "path": "internal/domain/cryoprotectant.go",
+        "responsibility": "维护冷冻保护剂浓度和兼容窗口",
+        "business_scenario": "判断上机前冷冻保护方案兼容性",
+        "called_by": "cryoprotectant service"
+      },
+      {
+        "path": "internal/domain/diffraction.go",
+        "responsibility": "维护衍射实验统计和质量状态",
+        "business_scenario": "录入 X 射线衍射结果和统计",
+        "called_by": "diffraction service"
+      },
+      {
+        "path": "internal/domain/assessment.go",
+        "responsibility": "维护质量评分和候选状态变化",
+        "business_scenario": "实验员提交衍射统计后生成可上机质量评估结论并记录候选状态变化",
+        "called_by": "assessment service"
+      },
+      {
+        "path": "internal/domain/review.go",
+        "responsibility": "维护复筛推荐和独立复核记录",
+        "business_scenario": "复核人员确认低置信度晶体的下一轮复筛实验路径并保留意见",
+        "called_by": "review service"
+      },
+      {
+        "path": "internal/domain/events.go",
+        "responsibility": "定义实验状态变化和审计事件",
+        "business_scenario": "记录样品门禁、批次推进和质量变化以驱动复筛提醒与操作追踪",
+        "called_by": "services and jobs"
+      },
+      {
+        "path": "internal/science/sample_quality.go",
+        "responsibility": "计算纯度、聚集风险和样品可用性",
+        "business_scenario": "执行样品纯度聚集质量门禁",
+        "called_by": "sample service"
+      },
+      {
+        "path": "internal/science/condition_space.go",
+        "responsibility": "展开结晶条件矩阵并计算条件距离",
+        "business_scenario": "根据母液配方范围生成可复现实验的结晶筛选条件集合",
+        "called_by": "condition service"
+      },
+      {
+        "path": "internal/science/crystal_morphology.go",
+        "responsibility": "评估晶体尺寸形态和双折射信号",
+        "business_scenario": "判断晶体是否进入复筛状态",
+        "called_by": "observation service"
+      },
+      {
+        "path": "internal/science/cryoprotection.go",
+        "responsibility": "计算冷冻保护剂与母液兼容分数",
+        "business_scenario": "在衍射上机前避免不兼容的冷冻保护剂浓度条件",
+        "called_by": "cryoprotectant service"
+      },
+      {
+        "path": "internal/science/diffraction_quality.go",
+        "responsibility": "计算分辨率完整度和 I/σ(I) 综合质量",
+        "business_scenario": "依据分辨率、完整度和 I/σ(I) 判断衍射数据候选状态",
+        "called_by": "diffraction service"
+      },
+      {
+        "path": "internal/service/sample_service.go",
+        "responsibility": "编排样品创建质量评估和列表",
+        "business_scenario": "前端登记蛋白样品和纯度证据",
+        "called_by": "HTTP handleSamples"
+      },
+      {
+        "path": "internal/service/batch_service.go",
+        "responsibility": "编排条件矩阵和筛选批次状态机",
+        "business_scenario": "前端启动结晶筛选批次流程",
+        "called_by": "HTTP handleBatches"
+      },
+      {
+        "path": "internal/service/observation_service.go",
+        "responsibility": "编排晶体观察记录和复筛候选",
+        "business_scenario": "前端回填晶体观察和形态结果",
+        "called_by": "HTTP handleObservations"
+      },
+      {
+        "path": "internal/service/diffraction_service.go",
+        "responsibility": "编排衍射记录和质量评估结果",
+        "business_scenario": "前端录入衍射结果和统计并返回质量评估状态",
+        "called_by": "HTTP handleDiffraction"
+      },
+      {
+        "path": "internal/service/recommendation_service.go",
+        "responsibility": "生成复筛条件推荐和替代保护方案",
+        "business_scenario": "研究员查看下一轮实验建议",
+        "called_by": "review service"
+      },
+      {
+        "path": "internal/service/review_service.go",
+        "responsibility": "编排独立复核和推荐状态变化",
+        "business_scenario": "复核人员确认实验质量结论",
+        "called_by": "HTTP handleReviews"
+      },
+      {
+        "path": "internal/service/audit_service.go",
+        "responsibility": "查询实验操作审计和最近事件",
+        "business_scenario": "查看样品与筛选批次的状态历史和最近操作事件",
+        "called_by": "dashboard and handlers"
+      },
+      {
+        "path": "internal/transport/http/router.go",
+        "responsibility": "注册蛋白晶体实验 API 路由",
+        "business_scenario": "提供浏览器和实验服务入口",
+        "called_by": "application bootstrap"
+      },
+      {
+        "path": "internal/transport/http/json.go",
+        "responsibility": "统一 JSON 编解码和错误响应",
+        "business_scenario": "保持前后端实验接口的 JSON 协议和错误语义稳定",
+        "called_by": "all HTTP handlers"
+      },
+      {
+        "path": "internal/jobs/reminder.go",
+        "responsibility": "处理低置信观察和复筛提醒任务",
+        "business_scenario": "提醒实验员补充低置信度晶体观察和独立复核",
+        "called_by": "application bootstrap"
+      }
+    ]
+  },
+  "fingerprint": "7deb1438b880bc0d143f7eba94c077f9e350b8843d1c5435fc41b39022618ac2",
+  "preexisting": false,
+  "verified_at": "2026-08-24T14:04:48+00:00",
+  "go_production_files": 29,
+  "go_effective_lines": 2306,
+  "test_files": 0
+}
