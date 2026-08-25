@@ -29,11 +29,11 @@ func AssessCryoprotectant(name string, concentration float64, policy Cryoprotect
 		MaxCompatible: policy.MaximumConcentration,
 	}
 	item.Assess()
+	// 兼容窗口内的保护剂直接通过，不生成复核建议；只有进入复核的不兼容
+	// 保护剂才需要替代方案，这里把可用窗口写成一个三点梯度建议保留下来，
+	// 供实验员和复核链路直接读取。
 	if item.Status != "compatible" {
 		item.Alternative = fmt.Sprintf("建议在 %.1f%% 到 %.1f%% 窗口内设置三点梯度", policy.MinimumConcentration, policy.MaximumConcentration)
-	}
-	if item.Status == "review" {
-		item.Alternative = ""
 	}
 	return item
 }
