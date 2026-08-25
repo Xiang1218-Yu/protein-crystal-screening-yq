@@ -72,7 +72,7 @@ func (service *ObservationService) Create(input ObservationInput, actor string) 
 	updated.CloseIfReady()
 	service.state.Batches[batchID] = updated
 	service.state.Events = append(service.state.Events, domain.NewEvent(domain.EventObservationAdded, observation.ID, result.Reason, actor))
-	if observation.RequiresReview() {
+	if observation.NeedsIndependentReview() {
 		recommendation := domain.NewRecommendation(observation.ID, result.Reason)
 		service.state.Recommendations[recommendation.ID] = recommendation
 		service.state.Events = append(service.state.Events, domain.NewEvent(domain.EventReviewRequested, recommendation.ID, "低置信度观察已请求独立复核", actor))

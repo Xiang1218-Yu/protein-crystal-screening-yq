@@ -53,7 +53,3 @@ func (observation *CrystalObservation) Mark(status ObservationStatus, reason str
 func (observation CrystalObservation) NeedsIndependentReview() bool {
 	return observation.Status == ObservationReview
 }
-
-func (observation CrystalObservation) RequiresReview() bool {
-	return observation.Status == ObservationRescreen
-}

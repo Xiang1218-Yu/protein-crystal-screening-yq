@@ -30,15 +30,16 @@ type MorphologyEvidence struct {
 func AssessMorphology(observation domain.CrystalObservation, policy MorphologyPolicy) MorphologyResult {
 	sizeScore := clamp(observation.SizeMicron/80, 0, 1)
 	score := sizeScore*0.25 + observation.Integrity*0.35 + observation.Birefringence*0.2 + observation.Confidence*0.2
-	if observation.SizeMicron >= policy.MinimumSize && observation.Integrity >= policy.MinimumIntegrity && observation.Birefringence >= policy.MinimumBirefringence {
-		return MorphologyResult{Status: domain.ObservationCandidate, Score: score, Reason: "尺寸、形态完整度和双折射满足衍射候选入口"}
-	}
+	// 低置信度观察必须先进入独立复核，无论形态是否达标，否则会绕过第二位实验员的复核流程。
 	if observation.Confidence < policy.MinimumConfidence {
 		return MorphologyResult{
 			Status: domain.ObservationReview,
 			Score:  score,
 			Reason: fmt.Sprintf("观察置信度 %.2f 低于 %.2f，需要第二位实验员复核", observation.Confidence, policy.MinimumConfidence),
 		}
+	}
+	if observation.SizeMicron >= policy.MinimumSize && observation.Integrity >= policy.MinimumIntegrity && observation.Birefringence >= policy.MinimumBirefringence {
+		return MorphologyResult{Status: domain.ObservationCandidate, Score: score, Reason: "尺寸、形态完整度、双折射与置信度满足衍射候选入口"}
 	}
 	if observation.CrystalCount > 0 {
 		return MorphologyResult{Status: domain.ObservationRescreen, Score: score, Reason: "观察到晶体，但尺寸或形态证据不足，建议复筛"}
